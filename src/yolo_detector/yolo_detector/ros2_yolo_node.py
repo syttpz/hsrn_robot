@@ -1,3 +1,5 @@
+from array import array
+
 import rclpy
 from rclpy.node import Node
 from sensor_msgs.msg import Image
@@ -50,6 +52,7 @@ class YoloRosNode(Node):
         # 订阅深度图像话题
         self.depth_sub = self.create_subscription(
             Image,
+            
             self.depth_topic,
             self.depth_callback,
             10)
@@ -168,8 +171,19 @@ class YoloRosNode(Node):
         cv2.putText(annotated_frame, f"Frame: {self.frame_id}", (10, 30),
                     cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 255, 0), 2)
 
-        # 转回 ROS 消息并发布
-        out_msg = self.bridge.cv2_to_imgmsg(annotated_frame, encoding='bgr8')
+        # 改动：手动封装带框图像，绕开 CvBridge 输出转换的 KeyError: 16。
+        # 图像仍是 BGR8，原始相机帧的时间戳和坐标系也一并保留。
+        if (annotated_frame.dtype != np.uint8 or annotated_frame.ndim != 3
+                or annotated_frame.shape[2] != 3):
+            self.get_logger().error('带框图像格式异常，预期为三通道 uint8 BGR')
+            return
+
+        out_msg = Image()
+        out_msg.height, out_msg.width = annotated_frame.shape[:2]
+        out_msg.encoding = 'bgr8'
+        out_msg.is_bigendian = 0
+        out_msg.step = out_msg.width * 3
+        out_msg.data = array('B', annotated_frame.tobytes())
         out_msg.header = msg.header
         self.publisher_.publish(out_msg)
 
