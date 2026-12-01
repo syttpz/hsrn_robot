@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { FoxgloveViewer } from "@foxglove/embed-react";
 import { Joystick } from "react-joystick-component";
 import Grid from "@mui/material/Grid";
 import Box from "@mui/material/Box";
@@ -138,17 +139,20 @@ function ControllerPageContent({ connection, updateConnection }) {
 
   return (
     <Box
-      height="100vh"
-      backgroundColor="var(--dark)"
-      px={4}
-      py={12}
-      position="relative"
-      boxSizing="border-box"
+    sx={{
+      height: "100dvh",
+      width: "100%",
+      backgroundColor: "var(--dark)",
+      px: 2,
+      display: "flex",
+      flexDirection: "column",
+      boxSizing: "border-box",
+      overflow: "hidden",
+      gap: 1,
+    }}
     >
       <Box
-        position="fixed"
-        top={0}
-        left={0}
+        position="relative"
         backgroundColor="var(--high-transparent-white)"
         color="var(--text-bright)"
         sx={{
@@ -156,17 +160,16 @@ function ControllerPageContent({ connection, updateConnection }) {
           flexDirection: "row",
           gap: 4,
           alignItems: "center",
-          py: 2,
-          px: 4,
+          py: 1,
+          px: 2,
           width: "100%",
           boxSizing: "border-box",
+          flexShrink: 0,
         }}
       >
         Workspace Name{" : "}
         {workspace}
         <Box id="controls" sx={{ display: "flex", gap: 2 }}>
-          {/* <div id='dock' className='button'>Dock</div>
-        <div id='undock' className='button'>Restart</div> */}
           <Button
             id="mirror"
             variant="contained"
@@ -202,62 +205,157 @@ function ControllerPageContent({ connection, updateConnection }) {
         </Box>
       </Box>
 
-      <div className="maindiv">
-        <Grid container spacing={3}>
-          <Grid item xs={4}>
-            <React.Fragment key="myVideo">
-              {isVideoOn ? (
-                <>
-                  <video
-                    width={VIDEO_WPX}
-                    ref={videoRef}
-                    id="video"
-                    autoPlay
-                    muted
-                  ></video>
-                  <canvas
-                    width={VIDEO_WPX}
-                    height={VIDEO_HPX}
-                    ref={canvasRef}
-                    hidden
-                  ></canvas>
-                </>
-              ) : (
-                <>
-                  <video
-                    width={VIDEO_WPX}
-                    ref={videoRef}
-                    id="video"
-                    autoPlay
-                    muted
-                    hidden
-                  ></video>
-                  <canvas
-                    width={VIDEO_WPX}
-                    height={VIDEO_HPX}
-                    ref={canvasRef}
-                  ></canvas>
-                </>
-              )}
-            </React.Fragment>
-          </Grid>
-
-          {videoStreamList.length > 0 ? (
+      <div
+        className="maindiv"
+        style={{
+          flex: 1,
+          minHeight: 0,
+          width: "100%",
+          overflow: "hidden",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
+        }}
+      >
+        <Box
+          sx={{
+            display: "flex",
+            flexDirection: "row",
+            alignItems: "center",
+            gap: 2,
+            height: "145px",
+            minHeight: "145px",
+            flexShrink: 0,
+            overflowX: "auto",
+            overflowY: "hidden",
+          }}
+        >
+          <Box
+            sx={{
+              width: "220px",
+              height: "135px",
+              flexShrink: 0,
+              borderRadius: 2,
+              overflow: "hidden",
+              backgroundColor: "#333",
+              position: "relative",
+            }}
+          >
+          {isVideoOn ? (
             <>
-              {videoStreamList.map((obj, i) => {
-                return (
-                  <Grid item xs={4}>
-                    <React.Fragment key={obj.streamID}>
-                      {renderMediaComponent(obj.streamID, obj.user, i)}
-                    </React.Fragment>
-                  </Grid>
-                );
-              })}
+              <video
+                ref={videoRef}
+                id="video"
+                autoPlay
+                muted
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                }}
+              />
+              <canvas
+                width={VIDEO_WPX}
+                height={VIDEO_HPX}
+                ref={canvasRef}
+                hidden
+              />
             </>
           ) : (
-            <></>
+            <>
+              <video
+                ref={videoRef}
+                id="video"
+                autoPlay
+                muted
+                hidden
+              />
+              <canvas
+                width={VIDEO_WPX}
+                height={VIDEO_HPX}
+                ref={canvasRef}
+                hidden
+              />
+              <Box
+                sx={{
+                  width: "100%",
+                  height: "100%",
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  color: "white",
+                  backgroundColor: "#333",
+                }}
+              >
+                <Typography variant="body1">
+                  {String(connection.user || "You")}
+                </Typography>
+              </Box>
+            </>
           )}
-        </Grid>
+          </Box>
+
+          {videoStreamList.map((obj, i) => (
+            <Box
+              key={obj.streamID}
+              sx={{
+                width: "220px",
+                height: "135px",
+                flexShrink: 0,
+                borderRadius: 2,
+                overflow: "hidden",
+                backgroundColor: "#333",
+                "& video": {
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                },
+                "& canvas": {
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                },
+              }}
+            >
+              {renderMediaComponent(obj.streamID, obj.user, i)}
+            </Box>
+          ))}
+        </Box>
+
+        <Paper
+          elevation={3}
+        sx={{
+          flex: 1,
+          minHeight: 0,
+          width: "100%",
+          p: 2,
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
+          backgroundColor: "#1c1c1e",
+          color: "white",
+          boxSizing: "border-box",
+        }}
+        >
+          <Typography variant="h6" sx={{ mb: 1, flexShrink: 0 }}>
+            Foxglove
+          </Typography>
+
+          <Box sx={{ flex: 1, minHeight: 0, width: "100%" }}>
+            <FoxgloveViewer
+              data={{
+                type: "live",
+                protocol: "foxglove-websocket",
+                url: "ws://robot-pi.tailc1af8b.ts.net:8765",
+              }}
+              colorScheme="dark"
+              style={{
+                width: "100%",
+                height: "100%",
+              }}
+            />
+          </Box>
+        </Paper>
       </div>
 
       <div hidden={!showMotors}>
@@ -267,7 +365,7 @@ function ControllerPageContent({ connection, updateConnection }) {
             top: 16,
             right: 16,
             p: 2,
-            zIndex: 1300, // stay on top
+            zIndex: 1300,
           }}
         >
           <Paper elevation={4} sx={{ p: 2, borderRadius: 2 }}>
@@ -321,15 +419,14 @@ function ControllerPageContent({ connection, updateConnection }) {
       </div>
 
       <Box
-        position="fixed"
-        bottom={0}
-        left={0}
+        position="relative"
         backgroundColor="var(--high-transparent-white)"
         sx={{
           py: 2,
           px: 4,
           width: "100%",
           boxSizing: "border-box",
+          flexShrink: 0,
         }}
       >
         <Grid
@@ -392,7 +489,7 @@ function ControllerPageContent({ connection, updateConnection }) {
             }}
           >
             <Typography color="var(--text-bright)">Battery: XX%</Typography>
-            <Grid item xs={4}>
+            <Grid item xs={3}>
               <Joystick
                 start={handleStart}
                 move={handleMove}

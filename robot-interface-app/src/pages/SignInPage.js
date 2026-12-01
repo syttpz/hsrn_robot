@@ -162,8 +162,8 @@ export default function SignInPage({ connection, updateConnection }) {
               id="username"
               label="Username"
               name="username"
-              autoComplete="Username"
-              defaultValue="Testuser"
+              autoComplete="new-password"
+              defaultValue=""
               autoFocus
               InputLabelProps={{ style: { color: "var(--text-main)" } }}
               InputProps={{ style: { color: "var(--text-main)" } }}
@@ -177,8 +177,8 @@ export default function SignInPage({ connection, updateConnection }) {
                 label="Password"
                 type={showPassword ? "text" : "password"}
                 id="password"
-                autoComplete="current-password"
-                defaultValue="Testpassword"
+                autoComplete="new-password"
+                defaultValue=""
                 InputLabelProps={{ style: { color: "var(--text-main)" } }}
                 InputProps={{ style: { color: "var(--text-main)" } }}
               />
@@ -216,8 +216,8 @@ export default function SignInPage({ connection, updateConnection }) {
               label="Host"
               type="text"
               id="Host"
-              autoComplete="current-host"
-              defaultValue="127.0.0.1"
+              autoComplete="off"
+              defaultValue=""
               InputLabelProps={{ style: { color: "var(--text-main)" } }}
               InputProps={{ style: { color: "var(--text-main)" } }}
             />
