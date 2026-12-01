@@ -138,6 +138,10 @@ RUN chmod +x /ros_entrypoint.sh
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-humble-foxglove-bridge \
     && rm -rf /var/lib/apt/lists/*
+
+# Raspberry Pi GPIO backend used by Adafruit Blinka for hardware I2C access.
+RUN pip3 install --no-cache-dir 'gpiod>=2.2.2,<3'
+
 ENTRYPOINT ["/ros_entrypoint.sh"]
 CMD ["bash"]
 #CMD ["/usr/local/bin/check_realsense.sh"]
