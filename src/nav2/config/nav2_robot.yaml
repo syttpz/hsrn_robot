@@ -45,7 +45,7 @@ controller_server:
       plugin: "nav2_regulated_pure_pursuit_controller::RegulatedPurePursuitController"
       #Pure Pursuit basics:
       desired_linear_vel: 0.15
-      lookahead_dist: 0.6
+      lookahead_dist: 0.3  # 0.6 cut corners into the walls of ~0.8 m aisles ("collision ahead"); found in nav_sim
       use_velocity_scaled_lookahead_dist: false
       transform_tolerance: 0.5  # map->odom arrives over the network
       #Turning in place:

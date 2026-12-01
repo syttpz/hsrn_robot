@@ -1,0 +1,16 @@
+diff --git a/explore/src/explore.cpp b/explore/src/explore.cpp
+index d72fb18..6f08364 100644
+--- a/explore/src/explore.cpp
++++ b/explore/src/explore.cpp
+@@ -386,6 +386,11 @@ void Explore::reachedGoal(const NavigationGoalHandle::WrappedResult& result,
+       RCLCPP_DEBUG(logger_, "Goal was successful");
+       last_progress_ = this->now();
+       prev_distance_ = 0;
++      // The robot got there and looked around. If the frontier is still there, it
++      // can't be uncovered from anywhere reachable (e.g. a notch in a shelf edge, or
++      // a goal the planner snapped to the robot's own position); without this it is
++      // chosen again, "succeeds" instantly, and exploration loops forever.
++      frontier_blacklist_.push_back(frontier_goal);
+       break;
+     case rclcpp_action::ResultCode::ABORTED:
+ #ifdef NAV2_RESULT_HAS_ERROR_CODE

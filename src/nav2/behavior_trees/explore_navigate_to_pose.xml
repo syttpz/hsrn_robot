@@ -1,0 +1,50 @@
+<!--
+  Exploration tree (launch/explore.launch.py): navigate_to_pose_no_backup.xml, followed
+  by a full turn in place once the goal is reached.
+
+  explore_lite assumes a 360-degree sensor: reaching a frontier is supposed to uncover
+  it. The RealSense only sees 87 degrees ahead, so without the turn the unknown space
+  beside or behind the robot stays unknown, the same frontier is chosen again, and
+  exploration loops. The turn is wrapped in ForceSuccess so a blocked turn doesn't abort
+  the goal (which would make explore_lite drop the frontier). A frontier still there
+  after the turn can't be uncovered; the patched explore_lite drops it
+  (src/m-explore-ros2/patches/explore_lite_blacklist_reached.patch).
+  Turn speed: behavior_server max_rotational_vel, set to 0.5 rad/s by the launch file.
+
+  Simulator copy: nav_sim/behavior_trees/explore_navigate_to_pose.xml (stock tree with
+  BackUp; the Create 3 refuses to back up, so this one has none).
+-->
+<root main_tree_to_execute="MainTree">
+  <BehaviorTree ID="MainTree">
+    <Sequence name="NavigateThenLookAround">
+      <RecoveryNode number_of_retries="6" name="NavigateRecovery">
+        <PipelineSequence name="NavigateWithReplanning">
+          <RateController hz="1.0">
+            <RecoveryNode number_of_retries="1" name="ComputePathToPose">
+              <ComputePathToPose goal="{goal}" path="{path}" planner_id="GridBased"/>
+              <ClearEntireCostmap name="ClearGlobalCostmap-Context" service_name="global_costmap/clear_entirely_global_costmap"/>
+            </RecoveryNode>
+          </RateController>
+          <RecoveryNode number_of_retries="1" name="FollowPath">
+            <FollowPath path="{path}" controller_id="FollowPath"/>
+            <ClearEntireCostmap name="ClearLocalCostmap-Context" service_name="local_costmap/clear_entirely_local_costmap"/>
+          </RecoveryNode>
+        </PipelineSequence>
+        <ReactiveFallback name="RecoveryFallback">
+          <GoalUpdated/>
+          <RoundRobin name="RecoveryActions">
+            <Sequence name="ClearingActions">
+              <ClearEntireCostmap name="ClearLocalCostmap-Subtree" service_name="local_costmap/clear_entirely_local_costmap"/>
+              <ClearEntireCostmap name="ClearGlobalCostmap-Subtree" service_name="global_costmap/clear_entirely_global_costmap"/>
+            </Sequence>
+            <Spin spin_dist="1.57"/>
+            <Wait wait_duration="5"/>
+          </RoundRobin>
+        </ReactiveFallback>
+      </RecoveryNode>
+      <ForceSuccess>
+        <Spin name="LookAround" spin_dist="6.28" time_allowance="30"/>
+      </ForceSuccess>
+    </Sequence>
+  </BehaviorTree>
+</root>
