@@ -27,14 +27,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         software-properties-common \
         udev \
         usbutils \
+        i2c-tools \
         python3-pip \
         build-essential \
         cmake \
         pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
-#instal ultralystic python package
-RUN pip3 install ultralytics opencv-python
+# Python runtime dependencies for vision and the BME280 environment sensor.
+RUN pip3 install --no-cache-dir \
+        ultralytics \
+        opencv-python \
+        adafruit-blinka \
+        adafruit-circuitpython-bme280
 
 # librealsense sdk
 RUN mkdir -p /etc/apt/keyrings && \
