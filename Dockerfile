@@ -34,10 +34,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
-# Python runtime dependencies for vision and the BME280 environment sensor.
+# Install the CPU-only PyTorch wheel first.  The default ARM64 wheel now pulls
+# NVIDIA CUDA libraries, which are unusable on Raspberry Pi and add many GB.
 RUN pip3 install --no-cache-dir \
-        ultralytics \
-        opencv-python \
+        --index-url https://download.pytorch.org/whl/cpu \
+        'torch==2.14.1+cpu' && \
+    pip3 install --no-cache-dir \
+        'ultralytics==8.4.215' \
+        'opencv-python==5.1.0.95' \
         adafruit-blinka \
         adafruit-circuitpython-bme280
 
