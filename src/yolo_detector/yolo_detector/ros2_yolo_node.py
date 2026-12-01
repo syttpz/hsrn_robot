@@ -1,7 +1,9 @@
 from array import array
+from collections import deque
 
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import Image
 from cv_bridge import CvBridge
 from ultralytics import YOLO
@@ -32,7 +34,11 @@ class YoloRosNode(Node):
         
         # 订阅的话题名
         self.image_topic = "/camera/camera/color/image_raw" 
-        self.depth_topic = "/camera/camera/depth/image_rect_raw" # 新增深度图话题
+        # 改动：使用已对齐到彩色图的深度，允许通过 ROS 参数覆盖话题名。
+        self.depth_topic = self.declare_parameter(
+            'depth_topic', '/camera/camera/aligned_depth_to_color/image_raw'
+        ).value
+        self.depth_frames = deque(maxlen=5)
         # =========================================
 
         self.get_logger().info(f"正在加载模型: {self.model_path}")
@@ -47,17 +53,14 @@ class YoloRosNode(Node):
             Image,
             self.image_topic,
             self.image_callback,
-            10)
+            qos_profile_sensor_data)
 
         # 订阅深度图像话题
         self.depth_sub = self.create_subscription(
             Image,
-            
             self.depth_topic,
             self.depth_callback,
-            10)
-        
-        self.depth_image = None # 缓存深度图数据
+            qos_profile_sensor_data)
 
         # 发布带框图像的话题
         self.publisher_ = self.create_publisher(Image, '/yolo/image_annotated', 10)
@@ -86,10 +89,49 @@ class YoloRosNode(Node):
 
     def depth_callback(self, msg):
         try:
-            # RealSense 深度图通常是 16UC1 格式，单位毫米
-            self.depth_image = self.bridge.imgmsg_to_cv2(msg, desired_encoding='16UC1')
+            if msg.encoding not in ('16UC1', '32FC1'):
+                self.get_logger().warning(f'不支持的深度编码: {msg.encoding}')
+                return
+            depth_image = self.bridge.imgmsg_to_cv2(msg, desired_encoding='passthrough')
+            scale = 0.001 if msg.encoding == '16UC1' else 1.0
+            self.depth_frames.append((self.stamp_ns(msg), depth_image, scale))
         except Exception as e:
             self.get_logger().error(f"深度图转换失败: {e}")
+
+    @staticmethod
+    def stamp_ns(msg):
+        return msg.header.stamp.sec * 1_000_000_000 + msg.header.stamp.nanosec
+
+    def matching_depth(self, color_stamp, color_shape):
+        # 改动：只使用尺寸一致、时间最接近且相差不超过 50 毫秒的已收到深度帧。
+        if color_stamp <= 0:
+            return None
+        matches = (
+            (abs(stamp - color_stamp), depth, scale)
+            for stamp, depth, scale in self.depth_frames
+            if stamp > 0 and depth.shape == color_shape
+        )
+        match = min(matches, key=lambda item: item[0], default=None)
+        if match is None or match[0] > 50_000_000:
+            return None
+        return match[1], match[2]
+
+    @staticmethod
+    def box_distance(depth_match, x1, y1, x2, y2):
+        # 改动：取框中心附近的有效深度中位数，过滤空洞和非有限值。
+        if depth_match is None:
+            return None
+        depth, scale = depth_match
+        height, width = depth.shape
+        left, right = max(0, int(np.ceil(x1))), min(width - 1, int(np.floor(x2)))
+        top, bottom = max(0, int(np.ceil(y1))), min(height - 1, int(np.floor(y2)))
+        cx, cy = int((x1 + x2) / 2), int((y1 + y2) / 2)
+        if not (left <= cx <= right and top <= cy <= bottom):
+            return None
+        region = depth[max(top, cy - 2):min(bottom, cy + 2) + 1,
+                       max(left, cx - 2):min(right, cx + 2) + 1]
+        valid = region[np.isfinite(region) & (region > 0)]
+        return float(np.median(valid)) * scale if valid.size >= 3 else None
 
     def image_callback(self, msg):
         try:
@@ -98,11 +140,14 @@ class YoloRosNode(Node):
             self.get_logger().error(f"图像转换失败: {e}")
             return
 
-        timestamp = msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+        color_stamp = self.stamp_ns(msg)
+        timestamp = color_stamp / 1_000_000_000
+        depth_match = self.matching_depth(color_stamp, cv_img.shape[:2])
 
         # 1. YOLO 推理（注意：为了抓取低置信度难例，这里把阈值降到0.25）
         results = self.model(cv_img, conf=0.25, verbose=False)
         result = results[0]
+        distance_labels = []
 
         # 2. 遍历预测框
         for box in result.boxes:
@@ -123,23 +168,12 @@ class YoloRosNode(Node):
                 self.get_logger().info(f"📸 抓到一只难例！已保存: {img_name}")
             # ====================================================
 
-            # ================= 选项 B：深度测距 =================
-            distance = 0.0
-            if self.depth_image is not None:
-                # 计算框的中心点像素坐标
-                cx, cy = int((x1 + x2) / 2), int((y1 + y2) / 2)
-                
-                # 防止坐标越界
-                dh, dw = self.depth_image.shape
-                if 0 <= cx < dw and 0 <= cy < dh:
-                    depth_val = self.depth_image[cy, cx]
-                    # 过滤无效深度（0 通常代表无法测距）
-                    if depth_val > 0:
-                        distance = depth_val / 1000.0  # 毫米转为米
-            # ====================================================
-
             # 存入 SQLite 数据库 (只有 conf > 0.4 的框才存，过滤掉太差的杂音)
             if conf >= 0.4:
+                # 改动：数据库和画面共用同一个测距结果，无有效深度时写入 NULL。
+                distance = self.box_distance(depth_match, x1, y1, x2, y2)
+                if distance is not None:
+                    distance_labels.append((int(x2), int(y2), distance))
                 self.cursor.execute('''
                     INSERT INTO yolo_logs (timestamp, frame_id, class_id, class_name, confidence, x_center, y_center, width, height, distance)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -152,20 +186,9 @@ class YoloRosNode(Node):
         # 3. 画图
         annotated_frame = result.plot()
         
-        # 在画面上叠加距离信息（这里重新遍历一遍画文本）
-        for box in result.boxes:
-            conf = float(box.conf[0].cpu().numpy())
-            if conf >= 0.4 and self.depth_image is not None:
-                x1, y1, x2, y2 = box.xyxy[0].cpu().numpy()
-                cx, cy = int((x1 + x2) / 2), int((y1 + y2) / 2)
-                dh, dw = self.depth_image.shape
-                if 0 <= cx < dw and 0 <= cy < dh:
-                    depth_val = self.depth_image[cy, cx]
-                    if depth_val > 0:
-                        dist_text = f"{depth_val/1000.0:.1f}m"
-                        # 把距离文字标在框的右下角附近
-                        cv2.putText(annotated_frame, dist_text, (int(x2)-40, int(y2)+15),
-                                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 2)
+        for x2, y2, distance in distance_labels:
+            cv2.putText(annotated_frame, f'{distance:.1f}m', (x2 - 40, y2 + 15),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 255), 2)
 
         # 在画面左上角打上当前帧数
         cv2.putText(annotated_frame, f"Frame: {self.frame_id}", (10, 30),
