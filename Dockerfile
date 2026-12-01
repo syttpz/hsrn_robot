@@ -40,6 +40,7 @@ RUN pip3 install --no-cache-dir \
         --index-url https://download.pytorch.org/whl/cpu \
         'torch==2.14.1+cpu' && \
     pip3 install --no-cache-dir \
+        'packaging==24.2' \
         'ultralytics==8.4.215' \
         'opencv-python==5.1.0.95' \
         adafruit-blinka \
