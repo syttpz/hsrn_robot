@@ -1,4 +1,5 @@
 # DB=370J_7th.db docker compose up --build
+# EXPLORE=1 DB=370J_7th.db docker compose up --build   # frontier exploration
 # then open http://localhost:6080/vnc.html?autoconnect=1&resize=remote
 
 services:
@@ -15,3 +16,4 @@ services:
       - DB=${DB:-370J_7th.db}   # database file inside ../maps
       - START_X=${START_X:-}    # start position in metres; empty = most open spot on the map
       - START_Y=${START_Y:-}
+      - EXPLORE=${EXPLORE:-0}   # 1 = start with an unknown map and explore it

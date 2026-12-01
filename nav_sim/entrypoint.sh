@@ -2,6 +2,7 @@
 # Container start: database -> Nav2 map -> desktop in the browser -> simulation.
 set -eo pipefail
 source /opt/ros/humble/setup.bash
+source /opt/explore_ws/install/setup.bash
 
 APP=/opt/nav_sim
 DB_PATH="/maps/$DB"
@@ -23,4 +24,6 @@ openbox >/tmp/openbox.log 2>&1 &
 websockify --web /usr/share/novnc 6080 localhost:5901 >/tmp/novnc.log 2>&1 &
 echo "[nav_sim] open http://localhost:6080/vnc.html?autoconnect=1&resize=remote"
 
-exec ros2 launch "$APP/launch/sim.launch.py" map:="$MAP.yaml"
+EXPLORE_ARG=false
+[[ "${EXPLORE:-0}" == "1" ]] && EXPLORE_ARG=true
+exec ros2 launch "$APP/launch/sim.launch.py" map:="$MAP.yaml" explore:="$EXPLORE_ARG"

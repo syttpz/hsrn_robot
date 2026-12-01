@@ -1,0 +1,25 @@
+# explore_lite (m-explore-ros2) parameters for nav_sim's exploration mode.
+# Robot copy: src/nav2/config/explore.yaml (same values, robot_base_frame differs).
+# Frontiers come from the raw /map, not the inflated global costmap: explore_lite's
+# search only walks through cells of cost exactly 0, and in narrow aisles the wall
+# padding leaves almost none, so on the costmap it finds no frontiers at all.
+explore_node:
+  ros__parameters:
+    robot_base_frame: base_footprint
+    costmap_topic: /map
+    costmap_updates_topic: /map_updates   # not published; full /map messages are used
+    visualize: true              # frontier markers on /explore/frontiers
+    planner_frequency: 0.5       # Hz; how often the next frontier is chosen
+    progress_timeout: 30.0       # s without progress before a frontier is blacklisted
+    # cost = potential_scale * distance_m * 0.05 - gain_scale * size_m (explore_lite
+    # multiplies the distance by the cell size once more). 20 makes 1 m of driving
+    # weigh the same as 1 m of frontier, so the robot finishes the aisle it's in;
+    # at 3.0 size dominated and it jumped between aisles. Distance is along the
+    # floor thanks to patches/explore_lite_path_distance.patch.
+    potential_scale: 20.0
+    orientation_scale: 0.0
+    gain_scale: 1.0
+    transform_tolerance: 0.3
+    min_frontier_size: 0.3       # m; smaller frontiers are ignored. Keep well below the ~0.8 m
+                                 # aisle width: at 0.75 every frontier was smaller and it quit at 35%
+    return_to_init: true         # drive back to the start when done
