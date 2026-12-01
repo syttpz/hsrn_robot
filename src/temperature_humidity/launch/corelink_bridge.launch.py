@@ -23,7 +23,7 @@ def generate_launch_description():
     bridge_share = get_package_share_directory('ros2_bridge_node')
     default_params = os.path.join(bridge_share, 'config', 'robot_side.yaml')
     default_credentials = os.path.join(
-        bridge_share, 'config', 'credentials.yaml.example')
+        bridge_share, 'config', 'credentials.yaml')
 
     direction = LaunchConfiguration('direction')
     protocol = LaunchConfiguration('protocol')
