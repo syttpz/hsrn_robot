@@ -1,6 +1,6 @@
 # explore_lite (vendored, patched)
 
-Frontier exploration for `src/nav2/launch/explore.launch.py`.
+Frontier exploration for `src/robot_nav/launch/explore.launch.py`.
 
 - Upstream: https://github.com/robo-friends/m-explore-ros2
 - Commit: `326cf8a0b487c34246bb8f3326afbcd69576dc60`
@@ -21,7 +21,7 @@ Both were needed to explore narrow aisles with a forward-facing camera (no 360°
 - `explore_lite_path_distance.patch`: measure a frontier's distance along free floor
   (the frontier search's own breadth-first steps) instead of a straight line. Without it,
   a frontier on the other side of a shelf row looks close and the robot jumps between
-  aisles. Goes with `potential_scale: 20` in `src/nav2/config/explore.yaml`.
+  aisles. Goes with `potential_scale: 20` in `src/robot_nav/config/explore.yaml`.
 - `explore_lite_blacklist_reached.patch`: drop a frontier once its goal succeeds. If it is
   still there after the robot arrived and looked around, it can't be uncovered from
   anywhere reachable; without this, exploration loops on it forever.

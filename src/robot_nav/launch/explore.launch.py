@@ -8,7 +8,7 @@ Starts everything except the Create 3:
     Nav2                       A* + Pure Pursuit, explore behavior tree (full turn after each goal)
     explore_lite               picks frontiers (edges of the known map) and sends them to Nav2
 
-    ros2 launch src/nav2/launch/explore.launch.py
+    ros2 launch src/robot_nav/launch/explore.launch.py
 
 Every run builds a fresh map in a new folder, /root/ros2_ws/maps/explore_<date-time>/
 (./maps on the host); earlier maps are never touched. Run it only in an area you want to

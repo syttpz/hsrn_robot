@@ -10,7 +10,7 @@
   frontier). A frontier still there after the turn can't be uncovered; explore_lite
   is patched to drop it (patches/explore_lite_blacklist_reached.patch).
 
-  Robot copy: src/nav2/behavior_trees/explore_navigate_to_pose.xml (built on the
+  Robot copy: src/robot_nav/behavior_trees/explore_navigate_to_pose.xml (built on the
   no-backup tree, since the Create 3 refuses to back up).
 -->
 <root main_tree_to_execute="MainTree">

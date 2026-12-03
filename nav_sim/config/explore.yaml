@@ -1,5 +1,5 @@
 # explore_lite (m-explore-ros2) parameters for nav_sim's exploration mode.
-# Robot copy: src/nav2/config/explore.yaml (same values, robot_base_frame differs).
+# Robot copy: src/robot_nav/config/explore.yaml (same values, robot_base_frame differs).
 # Frontiers come from the raw /map, not the inflated global costmap: explore_lite's
 # search only walks through cells of cost exactly 0, and in narrow aisles the wall
 # padding leaves almost none, so on the costmap it finds no frontiers at all.
