@@ -123,8 +123,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-humble-foxglove-bridge \
     && rm -rf /var/lib/apt/lists/*
 
-# Frontier exploration (explore_lite) for src/nav2/launch/explore.launch.py:
-# upstream m-explore-ros2 at a pinned commit + the patches in src/nav2/patches/.
+# Frontier exploration (explore_lite) for src/robot_nav/launch/explore.launch.py:
+# upstream m-explore-ros2 at a pinned commit + the patches in src/robot_nav/patches/.
 # Only explore_lite and its messages are built (map_merge is skipped).
 ARG M_EXPLORE_COMMIT=326cf8a0b487c34246bb8f3326afbcd69576dc60
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -137,7 +137,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rosdep install --from-paths /opt/explore_ws/src/m-explore-ros2/explore \
         /opt/explore_ws/src/m-explore-ros2/explore_lite_msgs -y --ignore-src --rosdistro humble \
     && rm -rf /var/lib/apt/lists/*
-COPY src/nav2/patches /opt/explore_ws/patches
+COPY src/robot_nav/patches /opt/explore_ws/patches
 RUN git -C /opt/explore_ws/src/m-explore-ros2 apply /opt/explore_ws/patches/*.patch \
     && cd /opt/explore_ws && . /opt/ros/humble/setup.sh \
     && colcon build --packages-select explore_lite_msgs explore_lite \

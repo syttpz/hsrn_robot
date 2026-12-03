@@ -8,8 +8,8 @@ Starts everything except the Create 3:
     Nav2                       A* + Pure Pursuit, explore behavior tree (full turn after each goal)
     explore_lite               picks frontiers (edges of the known map) and sends them to Nav2
 
-    src/explore.sh                                 # easiest: also saves the map when done
-    ros2 launch src/nav2/launch/explore.launch.py  # by hand: save the map yourself (below)
+    src/explore.sh                                      # easiest: also saves the map when done
+    ros2 launch src/robot_nav/launch/explore.launch.py  # by hand: save the map yourself (below)
 
 Every run builds a fresh map in a new folder, /root/ros2_ws/maps/explore_<date-time>/
 (./maps on the host); earlier maps are never touched. Run it only in an area you want to
@@ -27,7 +27,7 @@ Do not run src/startmapping.sh at the same time: both start RTAB-Map and the cam
 First runs: someone ready at the Create 3 button. Only what RTAB-Map has put into /map
 is avoided; people or carts moving in the aisle are not.
 
-explore_lite is built into the robot Docker image (see Dockerfile; patches in src/nav2/patches/).
+explore_lite is built into the robot Docker image (see Dockerfile; patches in src/robot_nav/patches/).
 """
 
 import os

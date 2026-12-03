@@ -5,7 +5,7 @@
 #   src/explore.sh cam_x:=0.12      # extra arguments go to explore.launch.py
 #
 # 1. makes a new folder maps/explore_<date-time>/
-# 2. starts src/nav2/launch/explore.launch.py (camera, RTAB-Map, Nav2, explore_lite)
+# 2. starts src/robot_nav/launch/explore.launch.py (camera, RTAB-Map, Nav2, explore_lite)
 # 3. when explore_lite reports exploration_complete, saves my_map.yaml/.pgm into the folder
 # 4. keeps running (robot drives back to the start) until you press Ctrl-C
 # 5. Ctrl-C: saves the map first if it wasn't saved yet, then stops everything and gives
@@ -19,7 +19,7 @@ case "${1:-}" in
 esac
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LAUNCH_FILE="$HERE/nav2/launch/explore.launch.py"
+LAUNCH_FILE="$HERE/robot_nav/launch/explore.launch.py"
 MAP_DIR="/root/ros2_ws/maps"   # ./maps on the host
 
 export ROS_DOMAIN_ID=0
@@ -48,7 +48,7 @@ save_map() {
        --ros-args -p save_map_timeout:=8.0 </dev/null; then
     SAVED=1
     echo "[explore] map saved. To navigate on it later:"
-    echo "    ros2 launch src/nav2/launch/robot.launch.py map:=$MAP_OUT.yaml database:=$DB"
+    echo "    ros2 launch src/robot_nav/launch/robot.launch.py map:=$MAP_OUT.yaml database:=$DB"
   else
     echo "[explore] WARN: map save failed or timed out"
   fi
