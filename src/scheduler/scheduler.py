@@ -1,4 +1,3 @@
-
 """HSRN Preliminary Multi-Robot Task Scheduler.
 
 This is a local prototype with no ROS 2 dependencies.
@@ -14,8 +13,11 @@ Robot state data:
    - Used for eligibility filtering and weighted scoring.
    - Future source: battery state topic.
 
-2. position (x, y)
+2. position (x, y, yaw)
+   - x and y are in meters; yaw is in radians.
    - Used to calculate distance to the task target.
+   - Only x and y are used for distance calculation.
+   - Yaw represents the robot's orientation.
    - Future source: robot pose / odometry topic.
    - Coordinates must be in the same reference frame as the target.
 
@@ -39,6 +41,9 @@ Incoming task data:
 7. task_id, task_type, priority, target,
    required_capabilities
    - Used for task ordering, eligibility, scoring, and dispatch.
+   - Target is represented as (x, y, yaw).
+   - Target yaw specifies the desired orientation in radians.
+   - Yaw is used for navigation, not scheduling scores.
    - Future source: task request interface or task queue.
 
 Scheduler configuration (NOT ROS 2 subscriptions):
@@ -75,7 +80,7 @@ class Task:
     task_id: str
     task_type: str
     priority: int
-    target: Optional[tuple[float, float]] = None
+    target: Optional[tuple[float, float, float]] = None
     required_capabilities: set[str] = field(default_factory=set)
     status: str = "pending"
 
@@ -88,7 +93,7 @@ class Task:
 class Robot:
     robot_id: str
     battery: float  # percentage, 0..100
-    position: tuple[float, float]
+    position: tuple[float, float, float]  # x, y, yaw (rad)
     capabilities: set[str]
     status: Status = Status.IDLE
     current_task: Optional[Task] = None
@@ -156,7 +161,9 @@ class Scheduler:
         if task.target is None:
             distance_cost = 0.0
         else:
-            distance_cost = min(dist(robot.position, task.target) / self.max_distance, 1.0)
+            # Only x and y are used for distance calculation.
+            # Yaw is used for navigation, not scheduling.
+            distance_cost = min(dist(robot.position[:2], task.target[:2]) / self.max_distance, 1.0)
         current_priority = robot.current_task.priority if robot.current_task else 0
         priority_cost = min(current_priority / self.max_priority, 1.0)
         w = self.weights
@@ -196,13 +203,13 @@ class Scheduler:
 
 def demo() -> None:
     robots = [
-        Robot("R1", 80, (0, 0), {"depth_camera", "temperature_humidity"}),
-        Robot("R2", 60, (8, 0), {"webcam", "object_detection"}),
+        Robot("R1", 80, (0, 0, 0.0), {"depth_camera", "temperature_humidity"}),
+        Robot("R2", 60, (8, 0, 0.0), {"webcam", "object_detection"}),
     ]
     scheduler = Scheduler(mode="non_preemptive", max_distance=10)
     tasks = [
-        Task("T1", "temperature collection", 2, (5, 0), {"temperature_humidity"}),
-        Task("T2", "object detection", 3, (9, 0), {"object_detection"}),
+        Task("T1", "temperature collection", 2, (5, 0, 0.0), {"temperature_humidity"}),
+        Task("T2", "object detection", 3, (9, 0, 0.0), {"object_detection"}),
     ]
     for decision in scheduler.dispatch_queue(robots, tasks):
         print(f"Task {decision.task_id}: robot={decision.selected_robot}, "

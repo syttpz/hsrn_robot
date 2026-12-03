@@ -1,0 +1,32 @@
+FROM ros:humble-ros-base
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV ROS_WS=/root/ros2_ws
+ENV PYTHONUNBUFFERED=1
+
+SHELL ["/bin/bash", "-c"]
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-colcon-common-extensions \
+    ros-humble-rosidl-default-generators \
+    ros-humble-rosidl-default-runtime \
+    ros-humble-sensor-msgs \
+    ros-humble-nav-msgs \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR ${ROS_WS}
+
+COPY src/hsrn_interfaces/ src/hsrn_interfaces/
+COPY src/scheduler/ src/scheduler/
+
+RUN sed -i '/./,$!d' src/hsrn_interfaces/package.xml && \
+    source /opt/ros/humble/setup.bash && \
+    colcon build --packages-select hsrn_interfaces
+
+COPY ros_entrypoint.sh /ros_entrypoint.sh
+
+RUN chmod +x /ros_entrypoint.sh
+
+ENTRYPOINT ["/ros_entrypoint.sh"]
+
+CMD ["python3", "/root/ros2_ws/src/scheduler/scheduler_node.py"]

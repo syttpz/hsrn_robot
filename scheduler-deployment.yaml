@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scheduler
+  namespace: hsrn-robot
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: scheduler
+  template:
+    metadata:
+      labels:
+        app: scheduler
+    spec:
+      imagePullSecrets:
+        - name: scheduler-registry-secret
+      containers:
+        - name: scheduler
+          image: docker.io/yilinzhao123/hsrn-scheduler:v2
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: ROS_DOMAIN_ID
+              value: "0"
+            - name: ROS_LOCALHOST_ONLY
+              value: "1"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
