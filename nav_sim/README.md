@@ -30,6 +30,7 @@ What makes it work with an 87° camera in narrow aisles (explore_lite was built 
 - **Look around at each frontier.** Nav2 uses `behavior_trees/explore_navigate_to_pose.xml` in this mode, which turns the robot a full circle after each goal; reaching a frontier doesn't mean the camera has seen past it.
 - **Distance along the floor** (`patches/explore_lite_path_distance.patch`). explore_lite measures straight-line distance, so a frontier on the other side of a shelf row looked close and the robot jumped between aisles halfway through. With `potential_scale: 20` in `config/explore.yaml`, distance outweighs frontier size and it finishes the aisle it's in.
 - **Drop a frontier once reached** (`patches/explore_lite_blacklist_reached.patch`). Some frontiers can't be uncovered from anywhere reachable (notches in a shelf edge); without this the goal "succeeds" in place and exploration loops forever.
+- **Go home after the cancel** (`patches/explore_lite_return_home.patch`). explore_lite cancels its last goal and sends the go-home goal at the same moment; the cancel also hit the go-home goal and the robot stayed where exploration ended. Now the go-home goal is sent once the cancel is answered.
 - **`lookahead_dist: 0.3`** in `config/nav2_params.yaml`: at 0.6 Pure Pursuit cut corners into the walls of the ~0.8 m aisles.
 
 On the 370J map a run takes about 6 minutes and sees ~90% of the recorded floor; what's left is noise along shelf edges. The patches are applied to the pinned explore_lite source in the Dockerfile.
@@ -72,7 +73,7 @@ entrypoint.sh            database -> map -> browser desktop -> launch
 config/nav2_params.yaml  A* + Regulated Pure Pursuit
 config/explore.yaml      frontier exploration (explore_lite)
 behavior_trees/          explore mode: navigate, then turn a full circle
-patches/                 changes to explore_lite (driving distance, drop reached frontiers)
+patches/                 changes to explore_lite (driving distance, drop reached frontiers, go home)
 config/nav2.rviz         RViz layout
 launch/sim.launch.py     sim robot, map server, Nav2, RViz
 scripts/extract_map.py   database -> floor-relative map

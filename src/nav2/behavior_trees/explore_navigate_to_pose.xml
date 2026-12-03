@@ -8,7 +8,7 @@
   exploration loops. The turn is wrapped in ForceSuccess so a blocked turn doesn't abort
   the goal (which would make explore_lite drop the frontier). A frontier still there
   after the turn can't be uncovered; the patched explore_lite drops it
-  (src/m-explore-ros2/patches/explore_lite_blacklist_reached.patch).
+  (src/nav2/patches/explore_lite_blacklist_reached.patch).
   Turn speed: behavior_server max_rotational_vel, set to 0.5 rad/s by the launch file.
 
   Simulator copy: nav_sim/behavior_trees/explore_navigate_to_pose.xml (stock tree with
