@@ -1,0 +1,35 @@
+diff --git a/explore/src/explore.cpp b/explore/src/explore.cpp
+index 6f08364..4e4beb2 100644
+--- a/explore/src/explore.cpp
++++ b/explore/src/explore.cpp
+@@ -352,6 +352,9 @@ void Explore::returnToInitialPose()
+           status_msg.status = explore_lite_msgs::msg::ExploreStatus::RETURNED_TO_ORIGIN;
+           status_pub_->publish(status_msg);
+           RCLCPP_INFO(logger_, "Successfully returned to initial pose.");
++        } else {
++          RCLCPP_WARN(logger_, "Return to initial pose failed (result code %d).",
++                      static_cast<int>(result.code));
+         }
+       };
+   move_base_client_->async_send_goal(goal, send_goal_options);
+@@ -451,11 +454,18 @@ void Explore::stop(bool finished_exploring)
+     status_pub_->publish(status_msg);
+   }
+ 
+-  move_base_client_->async_cancel_all_goals();
+   exploring_timer_->cancel();
+ 
+   if (return_to_init_ && finished_exploring) {
+-    returnToInitialPose();
++    // Send the return goal only once the cancel has been answered. Sent right away,
++    // it is accepted before the cancel-all arrives, and the cancel-all cancels it too:
++    // the robot then stays where exploration ended.
++    move_base_client_->async_cancel_all_goals(
++        [this](std::shared_ptr<action_msgs::srv::CancelGoal::Response>) {
++          returnToInitialPose();
++        });
++  } else {
++    move_base_client_->async_cancel_all_goals();
+   }
+ }
+ 

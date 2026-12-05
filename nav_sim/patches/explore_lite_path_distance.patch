@@ -1,0 +1,31 @@
+diff --git a/explore/src/frontier_search.cpp b/explore/src/frontier_search.cpp
+index 6085fd8..abb84e5 100644
+--- a/explore/src/frontier_search.cpp
++++ b/explore/src/frontier_search.cpp
+@@ -46,6 +46,9 @@ FrontierSearch::searchFrom(geometry_msgs::msg::Point position)
+   // initialize flag arrays to keep track of visited and frontier cells
+   std::vector<bool> frontier_flag(size_x_ * size_y_, false);
+   std::vector<bool> visited_flag(size_x_ * size_y_, false);
++  // BFS steps from the robot through free cells: distance along the floor, so a
++  // frontier on the other side of a wall or shelf no longer looks close.
++  std::vector<unsigned int> steps(size_x_ * size_y_, 0);
+ 
+   // initialize breadth first search
+   std::queue<unsigned int> bfs;
+@@ -70,12 +73,16 @@ FrontierSearch::searchFrom(geometry_msgs::msg::Point position)
+       // initialized on non-free cell
+       if (map_[nbr] <= map_[idx] && !visited_flag[nbr]) {
+         visited_flag[nbr] = true;
++        steps[nbr] = steps[idx] + 1;
+         bfs.push(nbr);
+         // check if cell is new frontier cell (unvisited, NO_INFORMATION, free
+         // neighbour)
+       } else if (isNewFrontierCell(nbr, frontier_flag)) {
+         frontier_flag[nbr] = true;
+         Frontier new_frontier = buildNewFrontier(nbr, pos, frontier_flag);
++        // BFS reaches each frontier first from its nearest free cell, so this is
++        // its driving distance (4-connected, in metres) instead of straight-line.
++        new_frontier.min_distance = (steps[idx] + 1) * costmap_->getResolution();
+         if (new_frontier.size * costmap_->getResolution() >=
+             min_frontier_size_) {
+           frontier_list.push_back(new_frontier);

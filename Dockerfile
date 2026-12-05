@@ -118,6 +118,7 @@ WORKDIR ${ROS_WS}
 
 # Auto source
 RUN echo "source /opt/ros/humble/setup.bash" >> /root/.bashrc && \
+    echo "[ -f /opt/explore_ws/install/setup.bash ] && source /opt/explore_ws/install/setup.bash" >> /root/.bashrc && \
     echo "[ -f ${ROS_WS}/install/setup.bash ] && source ${ROS_WS}/install/setup.bash" >> /root/.bashrc
 
 
@@ -132,6 +133,28 @@ RUN chmod +x /ros_entrypoint.sh
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-humble-foxglove-bridge \
     && rm -rf /var/lib/apt/lists/*
+
+# Frontier exploration (explore_lite) for src/robot_nav/launch/explore.launch.py:
+# upstream m-explore-ros2 at a pinned commit + the patches in src/robot_nav/patches/.
+# Only explore_lite and its messages are built (map_merge is skipped).
+ARG M_EXPLORE_COMMIT=326cf8a0b487c34246bb8f3326afbcd69576dc60
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git \
+        python3-colcon-common-extensions \
+        python3-rosdep \
+    && git clone https://github.com/robo-friends/m-explore-ros2 /opt/explore_ws/src/m-explore-ros2 \
+    && git -C /opt/explore_ws/src/m-explore-ros2 checkout "$M_EXPLORE_COMMIT" \
+    && (rosdep init || true) && rosdep update --rosdistro humble \
+    && rosdep install --from-paths /opt/explore_ws/src/m-explore-ros2/explore \
+        /opt/explore_ws/src/m-explore-ros2/explore_lite_msgs -y --ignore-src --rosdistro humble \
+    && rm -rf /var/lib/apt/lists/*
+COPY src/robot_nav/patches /opt/explore_ws/patches
+RUN git -C /opt/explore_ws/src/m-explore-ros2 apply /opt/explore_ws/patches/*.patch \
+    && cd /opt/explore_ws && . /opt/ros/humble/setup.sh \
+    && colcon build --packages-select explore_lite_msgs explore_lite \
+        --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+    && rm -rf /opt/explore_ws/build /opt/explore_ws/log
+
 ENTRYPOINT ["/ros_entrypoint.sh"]
 CMD ["bash"]
 #CMD ["/usr/local/bin/check_realsense.sh"]
