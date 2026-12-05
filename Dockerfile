@@ -155,6 +155,9 @@ RUN git -C /opt/explore_ws/src/m-explore-ros2 apply /opt/explore_ws/patches/*.pa
         --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
     && rm -rf /opt/explore_ws/build /opt/explore_ws/log
 
+# dualsense teleop (joy + teleop_twist_joy config/launch)
+COPY teleop/ /robot/teleop/
+
 ENTRYPOINT ["/ros_entrypoint.sh"]
 CMD ["bash"]
 #CMD ["/usr/local/bin/check_realsense.sh"]

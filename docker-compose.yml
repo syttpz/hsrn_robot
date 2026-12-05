@@ -54,4 +54,21 @@ services:
     depends_on:
       - robot
 
- 
+
+  # DualSense teleop -> /cmd_vel; enabled with --profile teleop.
+  teleop:
+    image: eddyhu217/dt_env:rb
+    container_name: dualsense_teleop
+    network_mode: host
+    privileged: true
+    volumes:
+      - /dev:/dev
+      - /dev/bus/usb:/dev/bus/usb
+    environment:
+      - ROS_DOMAIN_ID=0
+    restart: unless-stopped
+    profiles:
+      - teleop
+    command: ros2 launch /robot/teleop/dualsense_teleop.launch.py
+    depends_on:
+      - robot
