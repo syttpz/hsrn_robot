@@ -33,6 +33,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         pkg-config \
     && rm -rf /var/lib/apt/lists/*
 
+#instal ultralystic python package
+RUN pip3 install ultralytics opencv-python
+
+#fixation for version conflict between ROS2 colcom and setuptools
+RUN pip3 install "setuptools<80" "packaging>=22.0"
+
 
 # librealsense sdk
 RUN mkdir -p /etc/apt/keyrings && \
@@ -67,7 +73,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-humble-navigation2 \
         ros-humble-nav2-bringup \
         # RPLIDAR A2M12 driver (provides rplidar_node; 256000 baud)
-        ros-humble-rplidar-ros \
+        # ros-humble-rplidar-ros \
         # Other tools
         ros-humble-slam-toolbox \
         ros-humble-robot-localization \
@@ -75,6 +81,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-humble-xacro \
         ros-humble-image-transport-plugins \
 	ros-humble-teleop-twist-keyboard \
+        # temperature_humidity publisher and launch file
+        ros-humble-rclpy \
+        ros-humble-sensor-msgs \
+        ros-humble-launch \
+        ros-humble-launch-ros \
         # DualSense / gamepad teleop
         ros-humble-joy \
         ros-humble-teleop-twist-joy \
@@ -113,8 +124,8 @@ RUN echo "source /opt/ros/humble/setup.bash" >> /root/.bashrc && \
 
 # entry point to ensure every shell/exec contains the ros env
 COPY ros_entrypoint.sh /ros_entrypoint.sh
-COPY check_realsense.sh /usr/local/bin/check_realsense.sh
-RUN chmod +x /usr/local/bin/check_realsense.sh
+# COPY check_realsense.sh /usr/local/bin/check_realsense.sh
+# RUN chmod +x /usr/local/bin/check_realsense.sh
 RUN chmod +x /ros_entrypoint.sh
 
 # foxglove websocket bridge (camera view / topic inspection from laptop;
@@ -143,6 +154,7 @@ RUN git -C /opt/explore_ws/src/m-explore-ros2 apply /opt/explore_ws/patches/*.pa
     && colcon build --packages-select explore_lite_msgs explore_lite \
         --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
     && rm -rf /opt/explore_ws/build /opt/explore_ws/log
-# ENTRYPOINT ["/ros_entrypoint.sh"]
-# CMD ["bash"]
-CMD ["/usr/local/bin/check_realsense.sh"]
+
+ENTRYPOINT ["/ros_entrypoint.sh"]
+CMD ["bash"]
+#CMD ["/usr/local/bin/check_realsense.sh"]
