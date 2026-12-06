@@ -42,6 +42,43 @@ def test_audio(device):
     print(f"{device}: 16 kHz, stereo S32_LE, {level(result.stdout):.1f} dBFS")
 
 
+def read_base_vertices(path):
+    if path is None:
+        yield 0
+        return
+    with open(path, encoding="ascii") as stream:
+        if stream.readline().strip() != "ply":
+            raise ValueError("Expected a PLY file")
+        if stream.readline().strip() != "format ascii 1.0":
+            raise ValueError("Export the RTAB-Map base with --cloud --ascii")
+        properties, count, element = [], None, None
+        for line in stream:
+            pieces = line.split()
+            if pieces[:1] == ["element"]:
+                element, size = pieces[1], int(pieces[2])
+                if count is None:
+                    if element != "vertex":
+                        raise ValueError("PLY must start with vertex data")
+                    count = size
+                elif element != "camera" and size:
+                    raise ValueError("Expected an RTAB-Map point cloud without mesh faces")
+            elif element == "vertex" and pieces[:1] == ["property"]:
+                properties.append(pieces[-1])
+            elif pieces == ["end_header"]:
+                break
+        else:
+            raise ValueError("PLY header is incomplete")
+        if count is None:
+            raise ValueError("PLY vertex count missing")
+        indexes = [properties.index(name) for name in ("x", "y", "z", "red", "green", "blue")]
+        yield count
+        for _ in range(count):
+            values = stream.readline().split()
+            if len(values) != len(properties):
+                raise ValueError("Truncated or invalid PLY vertex data")
+            yield tuple(values[index] for index in indexes)
+
+
 def export_ply(csv_path, output, base=None):
     import colorsys
     with open(csv_path, newline="") as stream:
@@ -50,30 +87,8 @@ def export_ply(csv_path, output, base=None):
         raise ValueError("No map-aligned sound samples")
     if Path(output).exists():
         raise FileExistsError(output)
-    background = []
-    if base:
-        with open(base, encoding="ascii") as stream:
-            if stream.readline().strip() != "ply":
-                raise ValueError("Expected a PLY file")
-            if stream.readline().strip() != "format ascii 1.0":
-                raise ValueError("Export the RTAB-Map base with --cloud --ascii")
-            props, count, in_vertices = [], None, False
-            for line in stream:
-                pieces = line.split()
-                if pieces[:1] == ["element"]:
-                    if pieces[1] != "vertex":
-                        raise ValueError("Expected a vertex-only RTAB-Map cloud")
-                    count, in_vertices = int(pieces[2]), True
-                elif in_vertices and pieces[:1] == ["property"]:
-                    props.append(pieces[-1])
-                elif pieces == ["end_header"]:
-                    break
-            if count is None:
-                raise ValueError("PLY vertex count missing")
-            indexes = [props.index(name) for name in ("x", "y", "z", "red", "green", "blue")]
-            for _ in range(count):
-                values = stream.readline().split()
-                background.append(tuple(values[index] for index in indexes))
+    background = read_base_vertices(base)
+    base_count = next(background)
     vertices = []
     for row in rows:
         x, y, z, db = (float(row[key]) for key in ("x", "y", "z", "dbfs"))
@@ -92,7 +107,7 @@ def export_ply(csv_path, output, base=None):
             vertices.append((x + (.25-back)*u - width*v,
                              y + (.25-back)*v + width*u, z, *rgb))
     with open(output, "x") as stream:
-        stream.write(f"ply\nformat ascii 1.0\nelement vertex {len(background) + len(vertices)}\n")
+        stream.write(f"ply\nformat ascii 1.0\nelement vertex {base_count + len(vertices)}\n")
         stream.write("property float x\nproperty float y\nproperty float z\n"
                      "property uchar red\nproperty uchar green\nproperty uchar blue\nend_header\n")
         for point in itertools.chain(background, vertices):
