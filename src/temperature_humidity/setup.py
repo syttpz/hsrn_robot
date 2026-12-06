@@ -30,6 +30,8 @@ setup(
     entry_points={
         'console_scripts': [
             'sensor_publisher = temperature_humidity.sensor_publisher:main',
+            'environment_recorder = temperature_humidity.environment_recorder:main',
+            'export_temperature_ply = temperature_humidity.export_temperature_ply:main',
         ],
     },
 )

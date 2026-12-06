@@ -39,6 +39,9 @@ RUN pip3 install ultralytics opencv-python
 #fixation for version conflict between ROS2 colcom and setuptools
 RUN pip3 install "setuptools<80" "packaging>=22.0"
 
+# BME280 temperature/humidity sensor (src/temperature_humidity)
+RUN pip3 install smbus2 RPi.bme280
+
 
 # librealsense sdk
 RUN mkdir -p /etc/apt/keyrings && \

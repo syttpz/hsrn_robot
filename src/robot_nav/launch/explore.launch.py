@@ -149,11 +149,14 @@ def generate_launch_description():
                    '--frame-id', 'base_link',
                    '--child-frame-id', LaunchConfiguration('camera_frame')])
 
-    # nav2_robot.yaml with the explore tree and a slower turn.
+    # nav2_robot.yaml with the explore tree, a slower turn, and planning into unknown
+    # space: frontier goals sit on the edge of unseen floor, and with allow_unknown false
+    # most of them got no path and were dropped, ending exploration early.
     nav2_params = RewrittenYaml(
         source_file=NAV2_PARAMS, convert_types=True,
         param_rewrites={'default_nav_to_pose_bt_xml': EXPLORE_BT,
-                        'max_rotational_vel': str(LOOK_AROUND_SPEED)})
+                        'max_rotational_vel': str(LOOK_AROUND_SPEED),
+                        'allow_unknown': 'true'})
     nav2 = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(os.path.join(bringup, 'launch', 'navigation_launch.py')),
         launch_arguments={'params_file': nav2_params, 'use_sim_time': 'False',
