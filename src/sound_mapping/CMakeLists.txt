@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.8)
+project(sound_mapping)
+find_package(ament_cmake REQUIRED)
+install(PROGRAMS sound_mapping.py DESTINATION lib/${PROJECT_NAME} RENAME sound_mapper)
+ament_package()
