@@ -213,21 +213,53 @@ function ControllerPageContent({ connection, updateConnection }) {
           width: "100%",
           overflow: "hidden",
           display: "flex",
-          flexDirection: "column",
+          flexDirection: "row",
           gap: "12px",
         }}
       >
+        <Paper
+          elevation={3}
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            minWidth: 0,
+            height: "100%",
+            p: 1,
+            display: "flex",
+            flexDirection: "column",
+            overflow: "hidden",
+            backgroundColor: "#1c1c1e",
+            color: "white",
+            boxSizing: "border-box",
+          }}
+        >
+          <Box sx={{ flex: 1, minHeight: 0, width: "100%" }}>
+            <FoxgloveViewer
+              data={{
+                type: "live",
+                protocol: "foxglove-websocket",
+                url: "ws://robot-pi.tailc1af8b.ts.net:8765",
+              }}
+              colorScheme="dark"
+              style={{
+                width: "100%",
+                height: "100%",
+              }}
+            />
+          </Box>
+        </Paper>
+
         <Box
           sx={{
             display: "flex",
-            flexDirection: "row",
+            flexDirection: "column",
             alignItems: "center",
             gap: 2,
-            height: "145px",
-            minHeight: "145px",
+            width: "230px",
+            minWidth: "230px",
             flexShrink: 0,
-            overflowX: "auto",
-            overflowY: "hidden",
+            overflowX: "hidden",
+            overflowY: "auto",
           }}
         >
           <Box
@@ -321,41 +353,6 @@ function ControllerPageContent({ connection, updateConnection }) {
             </Box>
           ))}
         </Box>
-
-        <Paper
-          elevation={3}
-        sx={{
-          flex: 1,
-          minHeight: 0,
-          width: "100%",
-          p: 2,
-          display: "flex",
-          flexDirection: "column",
-          overflow: "hidden",
-          backgroundColor: "#1c1c1e",
-          color: "white",
-          boxSizing: "border-box",
-        }}
-        >
-          <Typography variant="h6" sx={{ mb: 1, flexShrink: 0 }}>
-            Foxglove
-          </Typography>
-
-          <Box sx={{ flex: 1, minHeight: 0, width: "100%" }}>
-            <FoxgloveViewer
-              data={{
-                type: "live",
-                protocol: "foxglove-websocket",
-                url: "ws://robot-pi.tailc1af8b.ts.net:8765",
-              }}
-              colorScheme="dark"
-              style={{
-                width: "100%",
-                height: "100%",
-              }}
-            />
-          </Box>
-        </Paper>
       </div>
 
       <div hidden={!showMotors}>
